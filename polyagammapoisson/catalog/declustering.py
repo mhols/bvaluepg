@@ -1,293 +1,33 @@
-"""
+"""Nearest-neighbour earthquake declustering using tgoebel's clustering code.
 
-Declustering HORUS earthquake catalogue using Zaliapin Nearest-neighbour method
- https://journals.aps.org/prl/abstract/10.1103/PhysRevLett.101.018501
-
-based on https://github.com/tgoebel/clustering-analysis
-
+https://journals.aps.org/prl/abstract/10.1103/PhysRevLett.101.018501
+https://github.com/tgoebel/clustering-analysis
 https://zaliapin.github.io/pubs/Zaliapin_Ben-Zion_JGR20.pdf
 """
 
-from pathlib import Path
-from tempfile import TemporaryDirectory
-
-import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from .tgoebel_clustering_analysis import clustering, EqCat
-import os
-import scipy
-from pandas.testing import assert_frame_equal
+
+from .tgoebel_clustering_analysis import EqCat, clustering
 
 
-def load_horus(df):
-    #df = pd.read_csv(path, low_memory=False, sep='|', skiprows=0)
-    #df.columns = [str(c).strip() for c in df.columns]
+def _background_mask(eqcat, Mc, f_eta_0):
+    if np.size(eqcat.data["N"]) < 2:
+        return np.ones(np.size(eqcat.data["N"]), dtype=bool)
 
-    # Rename INGV CSV columns to the names expected by the rest of the script.
-    df = df.copy(deep=True).rename(
-        columns={
-            "Id": "event_id",
-            "Time": "datetime",
-            "Lat": "lat",
-            "Lon": "lon",
-            "Depth": "Z",
-            "MAG": "mag",
-        }
-    )
+    # Give co-located events distinct longitudes in the working catalogue.
+    locations = pd.DataFrame({"lon": eqcat.data["Lon"], "lat": eqcat.data["Lat"]})
+    offsets = locations.groupby(["lon", "lat"], sort=False).cumcount().to_numpy()
+    eqcat.data["Lon"] = eqcat.data["Lon"] + offsets * 1e-10
 
-    required = ["datetime", "lat", "lon", "Z", "mag"]
-    missing = [c for c in required if c not in df.columns]
-    if missing:
-        raise ValueError(
-            f"Missing columns after renaming: {missing}\n"
-            f"Available columns: {df.columns.tolist()}"
-        )
-
-    df["datetime"] = pd.to_datetime(df["datetime"], errors="coerce")
-
-    df["year"] = df["datetime"].dt.year
-    df["month"] = df["datetime"].dt.month
-    df["day"] = df["datetime"].dt.day
-    df["hour"] = df["datetime"].dt.hour
-    df["minute"] = df["datetime"].dt.minute
-    df["second"] = (
-        df["datetime"].dt.second
-        + df["datetime"].dt.microsecond / 1_000_000
-    )
-
-    for col in ["lat", "lon", "Z", "mag"]:
-        df[col] = pd.to_numeric(df[col], errors="coerce")
-
-    if "event_id" in df.columns:
-        df["event_id_num"] = pd.to_numeric(df["event_id"], errors="coerce")
-    else:
-        df["event_id_num"] = np.nan
-
-    dff = df.dropna(subset=["datetime", "lat", "lon", "mag"]).copy()
-    if len(df) != len(dff):
-        raise Exception ('there have been columns withug  "needed" entries')
-    
-
-    return dff
-
-
-def add_time_fields(df):
-
-    sec = df["second"].fillna(0).to_numpy(float)
-    whole_second = np.floor(sec).astype(int)
-    microsecond = np.round((sec - whole_second) * 1_000_000).astype(int)
-
-    carry = microsecond >= 1_000_000
-    whole_second[carry] += 1
-    microsecond[carry] -= 1_000_000
-
-    df["datetime"] = pd.to_datetime(
-        {
-            "year": df["year"].astype(int),
-            "month": df["month"].astype(int),
-            "day": df["day"].astype(int),
-            "hour": df["hour"].fillna(0).astype(int),
-            "minute": df["minute"].fillna(0).astype(int),
-            "second": whole_second,
-            "microsecond": microsecond,
-        },
-        errors="coerce",
-    )
-
-    dff = df.dropna(subset=["datetime"]).copy()
-    assert len(dff) == len(df), "lenght has chaged"
-    df = dff.sort_values("datetime").reset_index(drop=True)
-    if not df.equals(dff):
-        assert_frame_equal(df, dff)
-        raise Exception('order changed')
-
-
-
-    # Decimal year. This is what clust_SoCal.ipynb expects when it does
-    # selectEvents(tmin, tmax, 'Time') with values such as 1980 and 2012.
-    year_start = pd.to_datetime(df["datetime"].dt.year.astype(str) + "-01-01")
-    next_year_start = pd.to_datetime((df["datetime"].dt.year + 1).astype(str) + "-01-01")
-    df["decimal_year"] = (
-        df["datetime"].dt.year
-        + (df["datetime"] - year_start).dt.total_seconds()
-        / (next_year_start - year_start).dt.total_seconds()
-    )
-
-    # Numeric event IDs for EqCat. If HORUS IDs are not numeric, use 1..N.
-    if df["event_id_num"].notna().any():
-        event_id = df["event_id_num"].to_numpy(dtype=float, copy=True)
-        missing = ~np.isfinite(event_id)
-        event_id[missing] = np.arange(1, len(df) + 1, dtype=float)[missing]
-    else:
-        event_id = np.arange(1, len(df) + 1, dtype=float)
-
-    # Ensure unique IDs, because later notebook cells use EqCat.selEventsFromID.
-    # If duplicates exist, replace all IDs with 1..N.
-    if len(np.unique(event_id)) != len(event_id):
-        event_id = np.arange(1, len(df) + 1, dtype=float)
-
-    df["N"] = event_id
-
-    return df
-
-
-def save_eqcat_mat(df, output_file):
-    # EqCat.loadMatBin in the notebook needs these exact fields:
-    # Time, Mag, Lat, Lon, Depth, N.
-    # I also save common aliases to make the file usable by other scripts.
-    mat = {
-        # Main EqCat-style names
-        "N": df["N"].to_numpy(float),
-        "Time": df["decimal_year"].to_numpy(float),
-        "Mag": df["mag"].to_numpy(float),
-        "Lat": df["lat"].to_numpy(float),
-        "Lon": df["lon"].to_numpy(float),
-        "Z": df["Z"].fillna(0.0).to_numpy(float),
-
-        # Date/time fields
-        "Year": df["year"].to_numpy(float),
-        "Month": df["month"].to_numpy(float),
-        "Day": df["day"].to_numpy(float),
-        "Hour": df["hour"].fillna(0.0).to_numpy(float),
-        "Minute": df["minute"].fillna(0.0).to_numpy(float),
-        "Second": df["second"].fillna(0.0).to_numpy(float),
-
-        # Lowercase aliases
-        "time": df["decimal_year"].to_numpy(float),
-        "mag": df["mag"].to_numpy(float),
-        "latitude": df["lat"].to_numpy(float),
-        "longitude": df["lon"].to_numpy(float),
-        "depth": df["Z"].fillna(0.0).to_numpy(float),
-
-        # Useful text time field as object array; ignored by most numerical code
-        "datetime_iso": df["datetime"].dt.strftime("%Y-%m-%dT%H:%M:%S.%f").to_numpy(dtype=object),
-    }
-
-    scipy.io.savemat(output_file, mat, do_compression=True)
-
-
-
-
-
-
-# #for methods check source code or uncomment the following line 
-# print( 'EqCat Methods: ', eqCat.methods)
-
-# # ============================================================
-# # HELPERS FOR SAVING CSV WITH ORIGINAL INGV STRUCTURE
-# # ============================================================
-
-# def load_original_ingv_with_matching_fields(path):
-#     """
-#     Load the original INGV CSV catalogue, keep the original columns,
-#     and add helper columns for filtering/matching.
-#     """
-#     df = pd.read_csv(path, low_memory=False, sep='|', skiprows=0)
-#     df.columns = [str(c).strip() for c in df.columns]
-
-#     original_columns = list(df.columns)
-
-#     # Required columns in italy_ingv_rotated_rect_events.csv
-#     required = ["#EventID", "Time", "Latitude", "Longitude", "Depth/Km", "Magnitude"]
-#     missing = [c for c in required if c not in df.columns]
-#     if missing:
-#         raise ValueError(
-#             f"Missing required INGV columns: {missing}\n"
-#             f"Available columns: {df.columns.tolist()}"
-#         )
-
-#     df["datetime"] = pd.to_datetime(df["Time"], errors="coerce")
-#     df["lat"] = pd.to_numeric(df["Latitude"], errors="coerce")
-#     df["lon"] = pd.to_numeric(df["Longitude"], errors="coerce")
-#     df["depth"] = pd.to_numeric(df["Depth/Km"], errors="coerce").fillna(0.0)
-#     df["mag"] = pd.to_numeric(df["Magnitude"], errors="coerce")
-#     df["event_id_num"] = pd.to_numeric(df["#EventID"], errors="coerce")
-
-#     df = df.dropna(subset=["datetime", "lat", "lon", "mag"]).copy()
-#     df = df.sort_values("datetime").reset_index(drop=True)
-
-#     year_start = pd.to_datetime(df["datetime"].dt.year.astype(str) + "-01-01")
-#     next_year_start = pd.to_datetime((df["datetime"].dt.year + 1).astype(str) + "-01-01")
-#     df["decimal_year"] = (
-#         df["datetime"].dt.year
-#         + (df["datetime"] - year_start).dt.total_seconds()
-#         / (next_year_start - year_start).dt.total_seconds()
-#     )
-
-#     # Match the N values created by create_eqcat_mat_from_ingv.py.
-#     if df["event_id_num"].notna().any():
-#         event_id = df["event_id_num"].to_numpy(dtype=float, copy=True)
-#         missing_id = ~np.isfinite(event_id)
-#         event_id[missing_id] = np.arange(1, len(df) + 1, dtype=float)[missing_id]
-#     else:
-#         event_id = np.arange(1, len(df) + 1, dtype=float)
-
-#     if len(np.unique(event_id)) != len(event_id):
-#         event_id = np.arange(1, len(df) + 1, dtype=float)
-
-#     df["_N_match"] = event_id
-
-#     return df, original_columns
-
-
-# def save_original_structure_csv(original_catalog_file, eqCat, is_keep, Mmin, Mmax, tmin, tmax, out_csv):
-#     """
-#     Save selected INGV events with original columns plus a boolean kept column.
-#     """
-#     df, original_columns = load_original_ingv_with_matching_fields(original_catalog_file)
-
-#     # Apply same filtering as EqCat.
-#     if Mmin is not None:
-#         df = df[df["mag"] >= float(Mmin)].copy()
-#     if Mmax is not None:
-#         df = df[df["mag"] <= float(Mmax)].copy()
-#     if tmin is not None:
-#         df = df[df["decimal_year"] >= float(tmin)].copy()
-#     if tmax is not None:
-#         df = df[df["decimal_year"] <= float(tmax)].copy()
-
-#     df = df.sort_values("datetime").reset_index(drop=True)
-
-#     kept_by_id = dict(zip(eqCat.data["N"].astype(float), is_keep.astype(bool)))
-#     df["kept"] = df["_N_match"].astype(float).map(kept_by_id)
-
-#     # Fallback: if IDs do not match exactly but order/length agree.
-#     if df["kept"].isna().any():
-#         if len(df) == len(is_keep):
-#             print("Warning: some IDs did not match; using selected-catalogue order for kept column.")
-#             df["kept"] = is_keep.astype(bool)
-#         else:
-#             missing = df["kept"].isna().sum()
-#             raise ValueError(
-#                 f"Could not match {missing} original rows to EqCat events. "
-#                 f"Original selected rows={len(df)}, EqCat rows={len(is_keep)}"
-#             )
-
-#     df["kept"] = df["kept"].astype(bool)
-
-#     # Preserve original CSV structure, with one new column at the end.
-#     I = df["kept"]
-#     gamma = np.mean(df[I].Latitude)  # mean latitude of kept events
-#     EarthRadius = 6371.0  # km
-#     df["x_proj_km"] = EarthRadius * np.radians(df["Longitude"]) * np.cos(np.radians(gamma))
-#     df["y_proj_km"] = EarthRadius * np.radians(df["Latitude"] - gamma)
-
-#     df[original_columns + ["x_proj_km", "y_proj_km", "kept"]].to_csv(out_csv, index=False, sep="|")
-
-
-#     print("save original-structure CSV:", out_csv)
-#     print("CSV rows:", len(df))
-#     print("kept=True :", int(df["kept"].sum()))
-#     print("kept=False:", int((~df["kept"]).sum()))
-
-
-# # ============================================================
-# # PARAMETERS TO CHANGE
-# # ============================================================
+    distances = clustering.NND_eta(eqcat, {"D": 1.6, "b": 1.0, "Mc": Mc}, verbose=True)
+    triggered = np.log10(distances["aNND"]) < f_eta_0
+    # Excluding linked children retains both cluster roots and isolated events.
+    return ~np.isin(eqcat.data["N"], distances["aEqID_c"][triggered])
 
 
 def get_background_events(file_in, Mc=None, f_eta_0=None):
+<<<<<<< HEAD
     eqCat = EqCat.EqCat()
 
     #file_in = "italy_ingv_rotated_rect_events.mat"
@@ -557,22 +297,38 @@ def get_background_events(file_in, Mc=None, f_eta_0=None):
 
 
 
+=======
+    """Return the background mask for a MATLAB-format earthquake catalogue."""
+    eqcat = EqCat.EqCat()
+    eqcat.loadMatBin(str(file_in))
+    return _background_mask(eqcat, Mc, f_eta_0)
+>>>>>>> 24632115519836558fd2b1964e22570014e19fbf
 
 
 def decluster(df, Mc, f_eta_0):
-    events = df.reset_index(drop=True)
-    events = load_horus(events)
-    events["source_row"] = events.index
-    events = add_time_fields(events)
-    keep = np.zeros(len(df), dtype=bool)
-    source_rows = events["source_row"].to_numpy(dtype=int)
-    if len(events) < 2:
-        keep[source_rows] = True
-        return keep
+    """Return a keep mask aligned with the normalized catalogue's input rows."""
+    times = pd.to_datetime(df["Time"], errors="coerce").dt.tz_localize(None).dt.floor("us")
+    locations = df[["Lon", "Lat", "MAG"]].apply(pd.to_numeric, errors="coerce")
+    if times.isna().any() or locations.isna().any().any():
+        raise ValueError("Declustering requires valid Time, Lon, Lat, and MAG values.")
 
-    with TemporaryDirectory() as directory:
-        path = Path(directory) / "catalog.mat"
-        save_eqcat_mat(events, path)
-        keep[source_rows] = get_background_events(path, Mc, f_eta_0)
+    # CatalogMixin already sorts by Time. Sorting positions also supports
+    # direct callers with unsorted input and preserves the mask's alignment.
+    order = np.argsort(times.to_numpy(), kind="stable")
+    times = times.iloc[order]
+    years = times.dt.year
+    year_start = pd.to_datetime(years.astype(str) + "-01-01")
+    next_year_start = pd.to_datetime((years + 1).astype(str) + "-01-01")
+    decimal_year = years + (times - year_start) / (next_year_start - year_start)
+
+    eqcat = EqCat.EqCat()
+    eqcat.data = {
+        "N": order + 1,
+        "Time": decimal_year.to_numpy(dtype=float),
+        "Lon": locations["Lon"].to_numpy(dtype=float)[order],
+        "Lat": locations["Lat"].to_numpy(dtype=float)[order],
+        "Mag": locations["MAG"].to_numpy(dtype=float)[order],
+    }
+    keep = np.empty(len(df), dtype=bool)
+    keep[order] = _background_mask(eqcat, Mc, f_eta_0)
     return keep
-
