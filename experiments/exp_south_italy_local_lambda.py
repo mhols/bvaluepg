@@ -44,8 +44,8 @@ PRIOR_AVALUE = -2.0
 BOUNDARY = "symmetric"
 
 MAP_NITER = 3000
-N_ITER = 10000
-BURN_IN = 1000
+N_ITER = 100 #10000
+BURN_IN = 10 #1000
 THIN = 1
 RANDOM_SEED = 202
 N_POSTERIOR_SAMPLES_TO_PLOT = 4
@@ -302,11 +302,17 @@ def make_figures(A, counts, posterior):
 
     fig, axes = plt.subplots(1, 3, figsize=(14.5, 4.8),
                              constrained_layout=True)
-    plot_map(fig, axes[0], observed, A,
-             "(a) Observed counts", "Count per cell", norm=intensity_norm)
-    plot_map(fig, axes[1], rate_mean, A,
-             "(b) Posterior mean intensity", r"$E[\nu_i\mid n]$",
-             norm=intensity_norm)
+    plot_map(fig, axes[0], np.log(observed+0.0001)/np.log(10), A,
+             "(a) Observed counts", "Count per cell",
+             cmap='jet',
+             #norm=intensity_norm
+             vmin=-1, vmax=1.5
+             )
+    plot_map(fig, axes[1], np.log(rate_mean)/np.log(10), A,
+             "(b) Posterior mean intensity (a-value)", r"$E[\nu_i\mid n]$",
+             cmap='jet', vmin=-1, vmax=1.5,
+             #norm=intensity_norm
+             )
     plot_map(fig, axes[2], rate_sd, A,
              "(c) Posterior SD", r"$\mathrm{SD}(\nu_i\mid n)$",
              cmap="magma", norm=sd_norm)

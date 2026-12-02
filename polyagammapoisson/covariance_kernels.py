@@ -214,7 +214,7 @@ def laplacian_9pt_2d(ny, nx, boundary="zero"):
     ) / 6.0
 
 
-def precision_matern_9pt(n=None, m=None, rho=None, v2=None, boundary="zero", **kwargs):
+def precision_matern_9pt(n=None, m=None, rho=None, v2=None, boundary="zero", cholesky=False, **kwargs):
     """Build a variance-scaled 9-point precision analogously to precision_matern.
 
     n and m are rows and columns in row-major order. The basis operator is
@@ -237,7 +237,10 @@ def precision_matern_9pt(n=None, m=None, rho=None, v2=None, boundary="zero", **k
     covariance_column = sparse_linalg.spsolve(P0, e_ref)
 
     s_ref = np.sum(covariance_column * e_ref)
-    return (s_ref / v2) * P0
+    P0 = (s_ref / v2) * P0
 
-    
+    if cholesky:
+        return P0, np.sqrt(s_ref / v2) * A
+    else:
+        return P0 
 ## --> TODO: move out of this module into research experiments module

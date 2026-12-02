@@ -76,7 +76,7 @@ BOUNDARY = "symmetric" #"zero"
 #COVARCLASS=ck.precision_matern_9pt,
 PGCLASS=pgd.PolyaGammaDensity2D
 COVARIANCECLASS=ck.spatial_covariance_matern_2_3
-PRECISIONCLASS=ck.precision_matern
+PRECISIONCLASS=ck.precision_matern_9pt
 SPARSE=False
 MAGBINSIZE=0.1
 MAP_NITER = 3000
@@ -461,7 +461,9 @@ def fig4():
 
         #compute a-value
         a = AAA.a_from_f(AAA.max_logposterior_estimator())
-        AAA.imshow(a, xylimext=A.binning_count,  cmap='jet', vmin=-2.5, vmax=-0.5)
+        AAA.imshow(a, 
+                   #xylimext=A.binning_count,  
+                   cmap='jet', vmin=-2.5, vmax=-0.5)
         plt.colorbar()
         AAA.plot_coastlines(color='white', linewidth=4)
         x, y = AAA.catalog.xy
@@ -576,7 +578,8 @@ def fig5_1():
         for i in range(4):
             plt.subplot(2,2,i+1)
             AAA.imshow(A.a_from_f(res[50+i*(niter//4)-1]), 
-                    xylimext=A.binning_count, vmin=-2.5, vmax=-0.5, cmap='jet')
+                    #xylimext=A.binning_count, 
+                    vmin=-2.5, vmax=-0.5, cmap='jet')
             #AAA.plot_event_locations(c='black', s=2)
             AAA.plot_coastlines(color='white', linewidth=2)
             plt.xticks([])
@@ -1150,8 +1153,8 @@ if __name__ == "__main__":
     #fig3()
     #fig3_1()
     #fig4()
-    fig5()
-    #fig5_1()
+    #fig5()
+    fig5_1()
     #fig5_2()
     plt.show()
 
