@@ -1,0 +1,33 @@
+{
+  "status": "pilot only; no ESS or rank-normalized Rhat",
+  "code_commit": "fde00aa",
+  "n_iter": 1000,
+  "burn_in": 200,
+  "chains": 2,
+  "seeds": [
+    20261124,
+    20261125
+  ],
+  "sparse_method": "a",
+  "lam": 12,
+  "rho": 6,
+  "mu": -3.7,
+  "v2": 4,
+  "boundary": "symmetric",
+  "elapsed_seconds": 23.14158770799986,
+  "finite": true,
+  "rmse": 0.3179084085478901,
+  "classical_split_rhat": {
+    "background": 1.0120342015512944,
+    "bar24": 1.0017623659334056,
+    "bar32": 1.003648585414379,
+    "bar40": 1.005654456803293,
+    "total": 1.0116442075066192,
+    "cell_background": 1.0051017819418178,
+    "cell_middle_bar": 0.9991868379172003
+  },
+  "chain_mean_totals": [
+    1404.9533314463945,
+    1410.2559072619413
+  ]
+}

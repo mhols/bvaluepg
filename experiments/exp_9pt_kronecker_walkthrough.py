@@ -111,3 +111,21 @@ for ax, (values, title) in zip(axes, panels):
     fig.colorbar(im, ax=ax, shrink=0.65)
 fig.suptitle(f"9-Punkt-Kronecker-Walkthrough, boundary={BOUNDARY}")
 plt.show()
+
+
+# von links nach rechts
+# U zeigt das Eingabegitter, standardmäßig 4 Zeilen und 5 Spalten mit den
+# Zahlen 1 bis 20. x zählt die Spalten nach rechts, y die Zeilen nach unten.
+# Die drei mittleren Bilder zeigen für jede Zelle jeweils die Summe ihrer
+# linken und rechten, oberen und unteren sowie vier diagonalen Nachbarn.
+# Bei zero zählen Positionen außerhalb des Gitters als 0. Bei symmetric
+# wird für jede solche Position der nächstgelegene Randwert eingesetzt.
+# Rechts zeigt L9 U den positiven diskreten Laplacian: Pro Zelle nimmt
+# man 20-mal ihren Wert, zieht 4-mal beide direkten Nachbarsummen sowie
+# einmal die Diagonalsumme ab und teilt das Ergebnis durch 6.
+# Innen ergibt das für das linear ansteigende Beispielfeld 0. Am Rand
+# bestimmt die Fortsetzungsregel, welche Werte in die Summen eingehen.
+# Jedes Bild hat eine eigene Farbskala. Für Vergleiche zwischen Bildern
+# sind die eingetragenen Zahlen und Farbleisten maßgeblich.
+# Im Terminal stehen zusätzlich die Gewichte, die L9 für je eine
+# Beispielzelle im Inneren, an der Kante und in der Ecke verwendet.
