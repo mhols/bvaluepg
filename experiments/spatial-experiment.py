@@ -103,7 +103,7 @@ class SpatialExperiment:
             panels.append((truth, "Vorgegebene Zellmittel", rate_max, "Erwartete Ereignisse/Zelle"))
         panels.extend([
             (self.counts, "Beobachtete Counts", self.counts.max(), "Ereignisse/Zelle"),
-            (mean, "Posteriores Mittel", rate_max, "Erwartete Ereignisse/Zelle"),
+            (mean, "Posterior Mean", rate_max, "Erwartete Ereignisse/Zelle"),
         ])
         fig, axes = plt.subplots(1, len(panels), figsize=(4 * len(panels), 4),
                                  sharex=True, sharey=True, layout="constrained")
@@ -119,7 +119,7 @@ class SpatialExperiment:
         fig, ax = plt.subplots(layout="constrained")
         if truth is not None:
             ax.plot(truth[row], label="Vorgegebene Zellmittel", linestyle="--")
-        ax.plot(mean[row], label="Posteriores Mittel")
+        ax.plot(mean[row], label="Posterior Mean")
         ax.set(title=f"Zeile {row} · {self.label}", xlabel="Spalte",
                ylabel="Erwartete Ereignisse/Zelle")
         ax.legend()
