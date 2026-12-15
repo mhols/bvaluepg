@@ -209,14 +209,14 @@ def draw_fields(chains, true_f, true_rate, counts):
         vmax=max(float(true_rate.max()), float(counts.max())),
     )
     fig, axs = plt.subplots(2, 3, figsize=(13.5, 7.8), constrained_layout=True)
-    plot_grid(fig, axs[0, 0], true_f, "(a) True latent field", r"$f_i$", "viridis", f_norm)
-    plot_grid(fig, axs[0, 1], true_rate, "(b) True Poisson intensity", r"$\nu_i$", "viridis", rate_norm)
-    plot_grid(fig, axs[0, 2], counts, "(c) Observed counts", "Count per cell", "viridis", rate_norm)
+    plot_grid(fig, axs[0, 0], true_f, "(a) True latent field", r"$f_i$", "jet", f_norm)
+    plot_grid(fig, axs[0, 1], true_rate, "(b) True Poisson intensity", r"$\nu_i$", "jet", rate_norm)
+    plot_grid(fig, axs[0, 2], counts, "(c) Observed counts", "Count per cell", "jet", rate_norm)
     for j, key in enumerate(INITIAL_MEANS):
         plot_grid(
             fig, axs[1, j], chains[key]["posterior_f_mean"],
             f"({chr(100 + j)}) Posterior mean of $f$: {key} init",
-            r"$E[f_i\mid n]$", "viridis", f_norm,
+            r"$E[f_i\mid n]$", "jet", f_norm,
         )
     save_figure(fig, "true_and_posterior_mean_fields")
 
@@ -233,7 +233,7 @@ def draw_local_lambda_maps(chains, true_lambda):
         "(c) Posterior mean: medium init", "(d) Posterior mean: high init",
     ]
     for ax, arr, title in zip(axs.flat, maps, titles):
-        plot_grid(fig, ax, arr, title, r"$\lambda_i$", "viridis", norm)
+        plot_grid(fig, ax, arr, title, r"$\lambda_i$", "jet", norm)
     save_figure(fig, "local_lambda_maps")
 
 
