@@ -2,7 +2,9 @@
 
 Profil vom Zentrum nach rechts; konstanter Priormittelwert wie im Referenzfall.
 Fuer C = P^-1 gilt gamma(c,j) = (C_cc + C_jj - 2*C_cj) / 2.
-Wir rechnen gleichwertig mit d = e_c - e_j: gamma(c,j) = d.T @ solve(P,d) / 2.
+
+--> Ich  rechnen gleichwertig mit d = e_c - e_j: gamma(c,j) = d.T @ solve(P,d) / 2.
+
 Das gilt auch bei unterschiedlichen Randvarianzen. Es ist kein Count-Variogramm
 und kein Fit von rho an Daten. Die Linie v2 ist nur eine Referenz, kein allgemein
 gueltiges Plateau auf dem endlichen Gitter.
