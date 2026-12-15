@@ -47,6 +47,7 @@ class SpatialExperiment:
 
     def covariance_kernel(self, row, col):
         """Spalte der Prior-Kovarianz Σ = Q⁻¹ für die Referenzzelle (row, col)."""
+        # Im PG-Modell liefert central_delta(iy=row, jx=col) dieselbe Spalte als Vektor.
         ny, nx = self.counts.shape
         if not (0 <= row < ny and 0 <= col < nx):
             raise ValueError("Referenzzelle liegt außerhalb des Gitters")
@@ -57,6 +58,7 @@ class SpatialExperiment:
 
     def draw_prior(self, seed=None):
         """Ziehe z ~ N(0, I) und löse A (f - mu) = z mit dem skalierten A."""
+        # Im PG-Modell zieht random_prior_parameters() ebenfalls f, dort als Vektor.
         noise = np.random.default_rng(seed).standard_normal(self.counts.size)
         return self.mu + self._factor.solve(noise).reshape(self.counts.shape)
 
