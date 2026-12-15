@@ -36,18 +36,25 @@ MPLBACKEND=Agg python -m experiments.exp_south_italy_local_lambda
   included in `data/southern_italy_grid.npz`. See [data provenance](data/README.md).
   The grid contains 3,211 events in 13,113 cells. It has 11,441 empty cells,
   24 cells with at least 10 events, and a maximum count of 71.
-- The original earthquake run log records a Gaussian prior mean of
-  −4.369448 and an operator scale of 10 grid units (50 km / 5 km). This
-  package uses those settings. The manuscript draft gives −5.3 and five grid
-  units.
-- The original implementation called the `polyagamma` saddlepoint sampler
-  without passing a random generator. This package preserves that sampling
-  method and supplies a seeded generator for each chain. Consequently,
-  regenerated posterior draws, diagnostic values, and figure pixels can
-  differ from the manuscript. The original run reported a posterior total
-  intensity mean of 3214.906 and a 95% credible interval of
-  [3102.389, 3328.320]. The theoretical result is for the Gibbs kernel with
-  exact Pólya–Gamma updates.
+- The manuscript uses a Gaussian prior mean of approximately −4.37 and an
+  operator scale of 10 grid units (50 km / 5 km) for the earthquake analysis.
+- Fresh runs preserve the historical saddlepoint Pólya–Gamma sampling method
+  and seed its random generator. The historical implementation left that
+  generator unseeded, so fresh Monte Carlo output can differ. The theoretical
+  result is for the Gibbs kernel with exact Pólya–Gamma updates.
+
+## Recreate the reported results from saved outputs
+
+```sh
+MPLBACKEND=Agg python -m experiments.replay_reference
+```
+
+This regenerates the manuscript figures, diagnostics, and predictive summaries
+under `outputs/reference/` using the saved summaries and traces in
+`reference/`. The reference earthquake run gives a posterior mean of 3214.841,
+median of 3214.467, and 95% credible interval of [3107.858, 3325.036].
+The synthetic total-intensity bulk ESS rounds to 11,443, and the earthquake
+total-intensity bulk ESS rounds to 2,770.
 
 The sampler and experiment scripts were taken from bvaluepg commit
 `f0f93ae` and adapted for a
