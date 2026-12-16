@@ -1,0 +1,40 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "polyagammapoisson"
+version = "0.0.1"
+authors = [
+  { name="Matthias Holschneider", email="matthias.holschneider@gmail.com" },
+  { name = "Cristina Chavez Chong", email= "cristina@mail.com" },
+  { name = "Toni Luhdo", email = "luhdo@uni-potsdam.de"}
+]
+description = "Posterior sampling of Poisson density with latent Gauss process"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "arviz==1.3.0",
+    "arviz-base==1.3.0",
+    "arviz-plots==1.3.1",
+    "arviz-stats==1.3.2",
+    "cvxopt==1.3.3",
+    "matplotlib==3.10.6",
+    "numpy==2.3.3",
+    "pandas==3.0.5",
+    "polyagamma==2.0.2",
+    "psutil==7.1.1",
+    "scikit-sparse==0.5.0",
+    "scipy==1.16.2",
+]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["polyagammapoisson"]
+
+[project.urls]
+Repository = "https://github.com/mhols/bvaluepg"

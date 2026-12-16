@@ -17,7 +17,7 @@ From the archive root:
 ```sh
 python3.12 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements.txt
+python -m pip install .
 MPLBACKEND=Agg python -m experiments.exp_uniform_ergodicity_local_lambda
 MPLBACKEND=Agg python -m experiments.exp_south_italy_local_lambda
 ```
