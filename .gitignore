@@ -119,3 +119,6 @@ talks/2026_sfb_cristina/main_cristina_sfb.snm
 talks/2026_sfb_cristina/main_cristina_sfb.nav
 *.snm
 *.nav
+
+# Local Python environment
+.venv/

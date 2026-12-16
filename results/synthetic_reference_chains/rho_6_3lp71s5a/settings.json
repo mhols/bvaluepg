@@ -1,0 +1,22 @@
+{
+  "rho": 6.0,
+  "mu": -3.7,
+  "v2": 4.0,
+  "lam": 12.0,
+  "boundary": "symmetric",
+  "sparse_method": "a",
+  "seed": 20261130,
+  "start_offsets": [
+    -2.0,
+    -1.0,
+    1.0,
+    2.0
+  ],
+  "iterations": 3200,
+  "burn": 800,
+  "pg_method": "saddle",
+  "input": "data/synthetic/bars_synthetic_catalog_truth.npz",
+  "input_sha256": "42d8e33aecf477a6261893cc46e8ac294d70df18df071ff11b61261cc6055c1c",
+  "code_head": "fde00aa4028e3f73838594968ed9cfbddfb36277",
+  "experiment_sha256": "2a02cb3867bfd0d34a3b1f23142128dead88ad492d68a86aa4b1dfdf2e17c522"
+}
